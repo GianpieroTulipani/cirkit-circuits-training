@@ -503,7 +503,7 @@ def main() -> None:
         project = args.project or f"pc_{args.dataset}_{args.rg}_eval"
         run = wandb.init(
             project=project,
-            name=f"{method}_seed{args.seed}",
+            name=f"{method}-{args.k}-units",
             group=comparison,
             job_type=method,
             tags=[args.dataset, args.rg, method],
