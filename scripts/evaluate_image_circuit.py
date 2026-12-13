@@ -447,7 +447,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     # Initialization
     add("--alpha", type=float, default=5.0)
-    add("--noise-scale", type=float, default=2.0)
+    add(
+        "--noise-scale", type=float, default=2.0,
+        help="Input initialization noise; also used for sums unless overridden.",
+    )
+    add(
+        "--sum-noise-scale", type=float, default=None,
+        help="Sum-weight initialization noise; defaults to --noise-scale. Use 0 to disable.",
+    )
     add("--use-mixing-weights", action="store_true")
     add("--use-estimated-weights", action="store_true")
 
@@ -485,6 +492,10 @@ def main() -> None:
         parser.error("--num-bins must be between 1 and 256")
     if args.mi_chunk_size is not None and args.mi_chunk_size <= 0:
         parser.error("--mi-chunk-size must be positive")
+    for option in ("noise_scale", "sum_noise_scale"):
+        value = getattr(args, option)
+        if value is not None and (not np.isfinite(value) or value < 0):
+            parser.error(f"--{option.replace('_', '-')} must be finite and non-negative")
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     torch.manual_seed(args.seed)
     np.random.seed(args.seed)
@@ -555,6 +566,7 @@ def main() -> None:
         DataDrivenInitialization(
             alpha=args.alpha,
             noise_scale=args.noise_scale,
+            sum_noise_scale=args.sum_noise_scale,
             seed=args.seed,
         )
         if args.use_estimated_weights

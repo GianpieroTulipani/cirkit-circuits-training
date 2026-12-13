@@ -4,6 +4,7 @@ import argparse
 from collections import Counter, deque
 from datetime import datetime
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -116,11 +117,18 @@ def configure_commands(
     patience: int,
     progress_steps: int,
     project: str | None,
+    noise_scale: float | None = None,
+    sum_noise_scale: float | None = None,
 ) -> list[list[str]]:
     """Apply launcher-level overrides while keeping the experiment matrix in one place."""
     configured = []
     for original in commands:
         command = original.copy()
+        if "--use-estimated-weights" in command:
+            if noise_scale is not None:
+                _set_option(command, "--noise-scale", noise_scale)
+            if sum_noise_scale is not None:
+                _set_option(command, "--sum-noise-scale", sum_noise_scale)
         if k is not None:
             _set_option(command, "--k", k)
             save_index = command.index("--save-path") + 1
@@ -399,6 +407,14 @@ def main() -> int:
         default=DEFAULT_K,
         help="Number of units for every selected experiment.",
     )
+    parser.add_argument(
+        "--noise-scale", type=float,
+        help="Override input noise for data-init runs; also the fallback for sum noise.",
+    )
+    parser.add_argument(
+        "--sum-noise-scale", type=float,
+        help="Override sum-weight noise for data-init runs; use 0 to disable.",
+    )
     parser.add_argument("--max-epochs", type=int, help="Override the notebook epoch budget.")
     parser.add_argument("--validation-steps", type=int)
     parser.add_argument(
@@ -449,6 +465,10 @@ def main() -> int:
         value = getattr(args, option)
         if value is not None and value < 1:
             parser.error(f"--{option.replace('_', '-')} must be positive")
+    for option in ("noise_scale", "sum_noise_scale"):
+        value = getattr(args, option)
+        if value is not None and (not math.isfinite(value) or value < 0):
+            parser.error(f"--{option.replace('_', '-')} must be finite and non-negative")
     if len(set(args.gpus)) != len(args.gpus):
         parser.error("--gpus must contain distinct GPU identifiers")
     if args.max_experiments is not None and args.max_experiments % 2:
@@ -474,6 +494,8 @@ def main() -> int:
         patience=args.patience,
         progress_steps=args.progress_steps,
         project=args.project or args.project_template,
+        noise_scale=args.noise_scale,
+        sum_noise_scale=args.sum_noise_scale,
     )
 
     slots = [gpu for gpu in args.gpus for _ in range(args.jobs_per_gpu)]

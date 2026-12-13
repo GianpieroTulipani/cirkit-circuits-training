@@ -27,6 +27,8 @@ The main parameters are:
 DATASET = 'mnist'
 REGION_GRAPHS = ['quad-tree-2', 'quad-tree-4', 'quad-graph']
 K_UNITS = 128
+NOISE_SCALE = 2.0
+SUM_NOISE_SCALE = None  # defaults to NOISE_SCALE
 EXPERIMENTS_PER_GPU = 3
 MAX_EPOCHS = 100
 LEARNING_CURVE_EVERY_STEPS = 250
@@ -101,6 +103,16 @@ python -m scripts.evaluate_image_circuit \
 
 Remove `--use-estimated-weights` for random initialization.
 
+For independent initialization noise, add `--noise-scale 0.2 --sum-noise-scale 2.0`.
+`--noise-scale` controls categorical inputs and remains the fallback for sum weights.
+Omitting `--sum-noise-scale` preserves the previous behavior; setting it to `0.0`
+disables sum-weight noise. Both scales must be finite and non-negative. These options
+also work with `scripts.run_learning_curves`, where overrides apply only to data-init
+runs. In the Kaggle notebook, edit `NOISE_SCALE` and `SUM_NOISE_SCALE` in the first
+configuration cell. Both CLI values are included in the W&B run configuration.
+Use an updated Cirkit installation from the branch in `requirements.txt` to access
+`DataDrivenInitialization.sum_noise_scale`.
+
 Run every initialization pair for one dataset directly from a two-GPU environment:
 
 ```bash
@@ -135,5 +147,5 @@ versions before the final campaign.
 ## Tests
 
 ```bash
-python -m unittest tests.test_parallel_launcher -v
+python -m unittest discover -s tests -v
 ```
