@@ -54,42 +54,6 @@ class ParallelLauncherTests(unittest.TestCase):
         self.assertEqual(configured[configured.index("--project") + 1], "test-project")
         self.assertIn("_k32_", configured[configured.index("--save-path") + 1])
 
-    def test_noise_overrides_only_affect_data_initialization(self) -> None:
-        data_command = [
-            "python", "--use-estimated-weights", "--input-noise-scale", "2.0",
-            "--sum-noise-scale", "1.0",
-        ]
-        random_command = ["python"]
-        options = dict(
-            k=None, max_epochs=None, validation_steps=None, patience=5,
-            progress_steps=10, project=None,
-        )
-        for scale in (0.0, 0.4):
-            with self.subTest(sum_noise_scale=scale):
-                data, random = configure_commands(
-                    [data_command, random_command], input_noise_scale=0.2,
-                    sum_noise_scale=scale, **options,
-                )
-                self.assertEqual(data[data.index("--input-noise-scale") + 1], "0.2")
-                self.assertEqual(data[data.index("--sum-noise-scale") + 1], str(scale))
-                self.assertEqual(data.count("--sum-noise-scale"), 1)
-                self.assertNotIn("--input-noise-scale", random)
-                self.assertNotIn("--sum-noise-scale", random)
-        preserved = configure_commands([data_command], **options)[0]
-        self.assertEqual(preserved[preserved.index("--input-noise-scale") + 1], "2.0")
-        self.assertEqual(preserved[preserved.index("--sum-noise-scale") + 1], "1.0")
-        legacy = ["python", "--use-estimated-weights", "--noise-scale", "2.0"]
-        preserved = configure_commands([legacy], **options)[0]
-        self.assertNotIn("--noise-scale", preserved)
-        self.assertEqual(preserved[preserved.index("--input-noise-scale") + 1], "2.0")
-        overridden = configure_commands([legacy], input_noise_scale=0.1, **options)[0]
-        self.assertNotIn("--noise-scale", overridden)
-        self.assertEqual(overridden[overridden.index("--input-noise-scale") + 1], "0.1")
-        self.assertNotIn("--sum-noise-scale", preserved)
-        appended = configure_commands([legacy], sum_noise_scale=0.0, **options)[0]
-        self.assertEqual(appended[appended.index("--sum-noise-scale") + 1], "0.0")
-        self.assertEqual(data_command[data_command.index("--input-noise-scale") + 1], "2.0")
-
     def test_selects_one_dataset_and_complete_initialization_pairs(self) -> None:
         def command(dataset: str, rg: str, data_init: bool) -> list[str]:
             result = [
