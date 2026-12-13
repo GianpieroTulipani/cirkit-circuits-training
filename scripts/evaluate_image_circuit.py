@@ -448,12 +448,12 @@ def build_parser() -> argparse.ArgumentParser:
     # Initialization
     add("--alpha", type=float, default=5.0)
     add(
-        "--noise-scale", type=float, default=2.0,
+        "--input-noise-scale", "--noise-scale", dest="input_noise_scale", type=float, default=2.0,
         help="Input initialization noise; also used for sums unless overridden.",
     )
     add(
         "--sum-noise-scale", type=float, default=None,
-        help="Sum-weight initialization noise; defaults to --noise-scale. Use 0 to disable.",
+        help="Sum-weight initialization noise; defaults to --input-noise-scale. Use 0 to disable.",
     )
     add("--use-mixing-weights", action="store_true")
     add("--use-estimated-weights", action="store_true")
@@ -492,7 +492,7 @@ def main() -> None:
         parser.error("--num-bins must be between 1 and 256")
     if args.mi_chunk_size is not None and args.mi_chunk_size <= 0:
         parser.error("--mi-chunk-size must be positive")
-    for option in ("noise_scale", "sum_noise_scale"):
+    for option in ("input_noise_scale", "sum_noise_scale"):
         value = getattr(args, option)
         if value is not None and (not np.isfinite(value) or value < 0):
             parser.error(f"--{option.replace('_', '-')} must be finite and non-negative")
@@ -565,7 +565,7 @@ def main() -> None:
     initialization = (
         DataDrivenInitialization(
             alpha=args.alpha,
-            noise_scale=args.noise_scale,
+            input_noise_scale=args.input_noise_scale,
             sum_noise_scale=args.sum_noise_scale,
             seed=args.seed,
         )

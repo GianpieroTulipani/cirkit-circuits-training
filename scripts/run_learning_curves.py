@@ -117,7 +117,7 @@ def configure_commands(
     patience: int,
     progress_steps: int,
     project: str | None,
-    noise_scale: float | None = None,
+    input_noise_scale: float | None = None,
     sum_noise_scale: float | None = None,
 ) -> list[list[str]]:
     """Apply launcher-level overrides while keeping the experiment matrix in one place."""
@@ -125,8 +125,11 @@ def configure_commands(
     for original in commands:
         command = original.copy()
         if "--use-estimated-weights" in command:
-            if noise_scale is not None:
-                _set_option(command, "--noise-scale", noise_scale)
+            # Accept historical notebook commands and emit the canonical option name.
+            command = ["--input-noise-scale" if token == "--noise-scale" else token
+                       for token in command]
+            if input_noise_scale is not None:
+                _set_option(command, "--input-noise-scale", input_noise_scale)
             if sum_noise_scale is not None:
                 _set_option(command, "--sum-noise-scale", sum_noise_scale)
         if k is not None:
@@ -408,7 +411,7 @@ def main() -> int:
         help="Number of units for every selected experiment.",
     )
     parser.add_argument(
-        "--noise-scale", type=float,
+        "--input-noise-scale", "--noise-scale", dest="input_noise_scale", type=float,
         help="Override input noise for data-init runs; also the fallback for sum noise.",
     )
     parser.add_argument(
@@ -465,7 +468,7 @@ def main() -> int:
         value = getattr(args, option)
         if value is not None and value < 1:
             parser.error(f"--{option.replace('_', '-')} must be positive")
-    for option in ("noise_scale", "sum_noise_scale"):
+    for option in ("input_noise_scale", "sum_noise_scale"):
         value = getattr(args, option)
         if value is not None and (not math.isfinite(value) or value < 0):
             parser.error(f"--{option.replace('_', '-')} must be finite and non-negative")
@@ -494,7 +497,7 @@ def main() -> int:
         patience=args.patience,
         progress_steps=args.progress_steps,
         project=args.project or args.project_template,
-        noise_scale=args.noise_scale,
+        input_noise_scale=args.input_noise_scale,
         sum_noise_scale=args.sum_noise_scale,
     )
 
